@@ -9,6 +9,7 @@
     use FederationLib\Classes\Configuration\PluginsConfiguration;
     use FederationLib\Classes\Configuration\RedisConfiguration;
     use FederationLib\Classes\Configuration\RemoteRetrievalConfiguration;
+    use FederationLib\Classes\Configuration\UpstreamsConfiguration;
     use FederationLib\Classes\Configuration\ScanningConfiguration;
     use FederationLib\Classes\Configuration\SearchConfiguration;
     use FederationLib\Classes\Configuration\ServerConfiguration;
@@ -22,6 +23,7 @@
         private static ?string $cacheEnvironment = null;
         private static ?ServerConfiguration $serverConfiguration = null;
         private static ?RemoteRetrievalConfiguration $remoteRetrievalConfiguration = null;
+        private static ?UpstreamsConfiguration $upstreamsConfiguration = null;
         private static ?ScanningConfiguration $scanningConfiguration = null;
         private static ?DatabaseConfiguration $databaseConfiguration = null;
         private static ?MaintenanceConfiguration $maintenanceConfiguration = null;
@@ -644,6 +646,12 @@
             self::$configuration->setDefault('remote_retrieval.timeout', 30, 'FEDERATION_REMOTE_RETRIEVAL_TIMEOUT');
             self::$configuration->setDefault('remote_retrieval.allow_private', false, 'FEDERATION_REMOTE_RETRIEVAL_ALLOW_PRIVATE');
 
+            // Other federation servers consulted as a client when scanning content, querying entities and reporting
+            self::$configuration->setDefault('upstreams.timeout', 5, 'FEDERATION_UPSTREAMS_TIMEOUT');
+            self::$configuration->setDefault('upstreams.connect_timeout', 2, 'FEDERATION_UPSTREAMS_CONNECT_TIMEOUT');
+            self::$configuration->setDefault('upstreams.concurrency', 8, 'FEDERATION_UPSTREAMS_CONCURRENCY');
+            self::$configuration->setDefault('upstreams.servers', [], 'FEDERATION_UPSTREAMS_SERVERS');
+
             // Scanning configuration, scanning rules keep their default points unless overridden in scanning.modifiers
             self::$configuration->setDefault('scanning.modifiers', [], 'FEDERATION_SCANNING_MODIFIERS');
             self::$configuration->setDefault('scanning.auto_report', 'block', 'FEDERATION_SCANNING_AUTO_REPORT');
@@ -755,6 +763,7 @@
             self::$configurationData = $data;
             self::$serverConfiguration = new ServerConfiguration($data['server'] ?? null);
             self::$remoteRetrievalConfiguration = new RemoteRetrievalConfiguration($data['remote_retrieval'] ?? []);
+            self::$upstreamsConfiguration = new UpstreamsConfiguration(is_array($data['upstreams'] ?? null) ? $data['upstreams'] : null);
             self::$scanningConfiguration = new ScanningConfiguration($data['scanning'] ?? null);
             self::$databaseConfiguration = new DatabaseConfiguration($data['database'] ?? null);
             self::$redisConfiguration = new RedisConfiguration($data['redis'] ?? null);
@@ -929,6 +938,21 @@
             }
 
             return self::$remoteRetrievalConfiguration;
+        }
+
+        /**
+         * Get the configuration of the other federation servers this server consults.
+         *
+         * @return UpstreamsConfiguration
+         */
+        public static function getUpstreamsConfiguration(): UpstreamsConfiguration
+        {
+            if(self::$upstreamsConfiguration === null)
+            {
+                self::initialize();
+            }
+
+            return self::$upstreamsConfiguration;
         }
 
         /**
